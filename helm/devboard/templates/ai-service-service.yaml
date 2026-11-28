@@ -5,6 +5,7 @@ metadata:
   name: {{ .Values.ai.serviceName }}
   labels:
     {{- include "devboard.labels" . | nindent 4 }}
+    app: devboard-ai-service
 spec:
   selector:
     app: devboard-ai-service

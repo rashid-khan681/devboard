@@ -15,10 +15,12 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/XSAM/otelsql"
@@ -30,6 +32,11 @@ import (
 )
 
 var db *sql.DB
+
+var (
+	httpRequestsTotal atomic.Uint64
+	httpErrorsTotal   atomic.Uint64
+)
 
 // Task mirrors the JSON shape the React UI expects.
 type Task struct {
@@ -95,22 +102,51 @@ func main() {
 	// handlers below pass c.Request.Context() into every query.
 	r.Use(otelgin.Middleware("devboard-backend"))
 
-	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "backend"})
+	// Lightweight request/error counters for Prometheus /metrics without extra go.mod deps.
+	r.Use(func(c *gin.Context) {
+		c.Next()
+		if c.Request.URL.Path == "/metrics" {
+			return
+		}
+		httpRequestsTotal.Add(1)
+		if c.Writer.Status() >= 500 {
+			httpErrorsTotal.Add(1)
+		}
 	})
 
-	r.GET("/projects", listProjects)
-	r.POST("/projects", createProject)
-	r.GET("/tasks", listTasks)
-	r.POST("/tasks", createTask)
-	r.PATCH("/tasks/:id", updateTask)
-	r.GET("/search", searchTasks)
+	r.GET("/health", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if err := db.PingContext(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "degraded", "service": "backend", "db": "unreachable"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "backend", "db": "ok"})
+	})
 
-	port := env("PORT", "8080")
-	log.Printf("[backend] listening on :%s", port)
-	if err := r.Run(":" + port); err != nil {
-		log.Fatalf("[backend] FATAL: %v", err)
-	}
+	r.GET("/metrics", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		dbUp := 1
+		if err := db.PingContext(ctx); err != nil {
+			dbUp = 0
+		}
+		body := fmt.Sprintf(
+			"# HELP devboard_backend_http_requests_total Total HTTP requests handled by backend\n"+
+				"# TYPE devboard_backend_http_requests_total counter\n"+
+				"devboard_backend_http_requests_total %d\n"+
+				"# HELP devboard_backend_http_errors_total Total 5xx HTTP responses from backend\n"+
+				"# TYPE devboard_backend_http_errors_total counter\n"+
+				"devboard_backend_http_errors_total %d\n"+
+				"# HELP devboard_backend_db_up Database connectivity status (1=up, 0=down)\n"+
+				"# TYPE devboard_backend_db_up gauge\n"+
+				"devboard_backend_db_up %d\n",
+			httpRequestsTotal.Load(),
+			httpErrorsTotal.Load(),
+			dbUp,
+		)
+		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(body))
+	})
 }
 
 func listProjects(c *gin.Context) {

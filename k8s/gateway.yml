@@ -20,7 +20,7 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
-      hostname: devboard.trainwithshubham.com
+      hostname: devboard.example.com
       tls:
         mode: Terminate
         certificateRefs:

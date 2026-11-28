@@ -43,6 +43,13 @@ if ! aws secretsmanager get-secret-value \
 fi
 ok "devboard/postgres has a value"
 
+if ! aws secretsmanager get-secret-value \
+      --secret-id devboard/grafana --region "$REGION" >/dev/null 2>&1; then
+  echo "Secrets Manager secret 'devboard/grafana' has no value yet."
+  exit 1
+fi
+ok "devboard/grafana has a value"
+
 # --- 1. Envoy Gateway ---
 say "Envoy Gateway ($EG_VERSION)"
 helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
@@ -108,9 +115,9 @@ done
 ok "ClusterSecretStore is Valid"
 
 # --- 3. The application ---
-say "DevBoard (raw manifests -> namespace 'devboard')"
-kubectl apply -f gitops/argocd/devboard-raw.yaml >/dev/null
-ok "devboard-raw applied"
+say "DevBoard (Helm chart -> namespace 'devboard-helm')"
+kubectl apply -f gitops/argocd/devboard-helm.yaml >/dev/null
+ok "devboard-helm applied"
 
 # Uncomment for the second stack. Costs a second NLB (~$17/mo).
 # kubectl apply -f gitops/argocd/devboard-helm.yaml >/dev/null
@@ -118,10 +125,10 @@ ok "devboard-raw applied"
 # --- 4. Verify ---
 say "Waiting for the app to settle"
 
-if wait_for devboard deploy/devboard-backend-deployment 600 &&
-   kubectl -n devboard wait --for=condition=available --timeout=10m \
-     deploy/devboard-backend-deployment deploy/devboard-frontend-deployment >/dev/null 2>&1; then
-  ok "backend and frontend available"
+if wait_for devboard-helm deploy/devboard-devboard-backend 600 &&
+   kubectl -n devboard-helm wait --for=condition=available --timeout=10m \
+     deploy/devboard-devboard-backend deploy/devboard-devboard-frontend deploy/devboard-devboard-ai-service >/dev/null 2>&1; then
+  ok "backend, frontend and ai-service available"
 else
   warn "app not ready — see the PVC/secret checks below"
 fi
@@ -137,18 +144,20 @@ echo "--- PersistentVolumeClaims (all must be Bound, not Pending) ---"
 kubectl get pvc -A 2>/dev/null
 
 echo
-echo "--- the Secret ESO built from AWS ---"
-kubectl -n devboard get secret devboard-secrets \
-  -o jsonpath='{.data}' 2>/dev/null | tr ',' '\n' | cut -d'"' -f2 | sed 's/^/    /'
+echo "--- Secrets ESO built from AWS ---"
+kubectl -n devboard-helm get secret devboard-secrets \
+  -o jsonpath='{.data}' 2>/dev/null | tr ',' '\n' | cut -d'"' -f2 | sed 's/^/    devboard: /'
+kubectl -n observability get secret grafana-admin-credentials \
+  -o jsonpath='{.data}' 2>/dev/null | tr ',' '\n' | cut -d'"' -f2 | sed 's/^/    grafana:  /'
 
 echo
 echo "--- pods ---"
-kubectl get pods -n devboard -n ollama -A 2>/dev/null \
-  | grep -E 'NAMESPACE|devboard|ollama|observability' | head -30
+kubectl get pods -A 2>/dev/null \
+  | grep -E 'NAMESPACE|devboard-helm|ollama|observability' | head -35
 
 say "Public URL"
 for i in $(seq 1 30); do
-  ADDR="$(kubectl -n devboard get gateway devboard-gateway \
+  ADDR="$(kubectl -n devboard-helm get gateway devboard-devboard-gateway \
           -o jsonpath='{.status.addresses[0].value}' 2>/dev/null || true)"
   [ -n "$ADDR" ] && break
   sleep 10
@@ -158,13 +167,14 @@ if [ -n "${ADDR:-}" ]; then
   ok "http://$ADDR"
   echo
   echo "    curl -s http://$ADDR/api/projects | head -c 200"
+  echo "    curl -s http://$ADDR/api/ai/model/check"
   echo "    curl -N -X POST http://$ADDR/api/ai/ask \\"
   echo "      -H 'content-type: application/json' \\"
-  echo "      -d '{\"project_id\":\"1\",\"question\":\"what is blocked?\"}'"
+  echo "      -d '{\"project_id\":1,\"question\":\"what is blocked?\"}'"
   echo
   echo "    kubectl -n observability port-forward svc/observability-grafana 3000:80"
 else
-  warn "Gateway has no address yet: kubectl -n devboard get gateway devboard-gateway"
+  warn "Gateway has no address yet: kubectl -n devboard-helm get gateway devboard-devboard-gateway"
 fi
 
-say "Done. Tear down with Deploy.md section 15 — namespaces BEFORE terraform destroy."
+say "Done. Tear down with make cluster-down (namespaces BEFORE terraform destroy)."

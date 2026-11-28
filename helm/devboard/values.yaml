@@ -32,7 +32,7 @@ postgres:
       ephemeral-storage: 1Gi
 backend:
   image:
-    repository: trainwithshubham/devboard-backend
+    repository: rashidkhan6685/devboard-backend
     tag: sha-ed32fc2
     pullPolicy: IfNotPresent
   replicas: 1
@@ -47,7 +47,7 @@ backend:
       memory: 128Mi
 frontend:
   image:
-    repository: trainwithshubham/devboard-frontend
+    repository: rashidkhan6685/devboard-frontend
     tag: sha-ed32fc2
     pullPolicy: IfNotPresent
   replicas: 1
@@ -68,7 +68,7 @@ frontend:
 ai:
   enabled: true
   image:
-    repository: trainwithshubham/devboard-ai-service
+    repository: rashidkhan6685/devboard-ai-service
     tag: sha-ed32fc2
     pullPolicy: IfNotPresent
   replicas: 1
@@ -108,4 +108,4 @@ certManager:
   createIssuer: false
   issuerName: ""
   server: https://acme-v02.api.letsencrypt.org/directory
-  email: trainwithshubham@gmail.com
+  email: rk8539100@gmail.com

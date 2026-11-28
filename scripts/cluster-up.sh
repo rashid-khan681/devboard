@@ -78,6 +78,19 @@ else
   ok "random password stored in ${SECRET} (never printed)"
 fi
 
+GRAFANA_SECRET="devboard/grafana"
+if aws secretsmanager get-secret-value --secret-id "$GRAFANA_SECRET" --region "$REGION" >/dev/null 2>&1; then
+  ok "${GRAFANA_SECRET} already has a value (left unchanged)"
+elif [[ "$DRY_RUN" == 1 ]]; then
+  printf '  [dry-run] would generate a random password and store it in %s\n' "$GRAFANA_SECRET"
+else
+  gpass="$(openssl rand -hex 20)"
+  aws secretsmanager put-secret-value --secret-id "$GRAFANA_SECRET" --region "$REGION" \
+    --secret-string "$(jq -nc --arg p "$gpass" '{"admin-user":"admin","admin-password":$p}')" >/dev/null
+  unset gpass
+  ok "random password stored in ${GRAFANA_SECRET} (never printed)"
+fi
+
 # --- 4. Point Argo CD at this repo and branch ---------------------------------
 say "Rewire Argo CD to ${slug}@${BRANCH}"
 files="$(grep -rl 'repoURL: https://github.com' gitops/argocd || true)"
@@ -142,6 +155,11 @@ else
   else
     warn "AI health not answering yet (a new load balancer can take a few minutes to resolve)"
   fi
+  if [[ -n "$ADDR" ]] && curl -fsS "http://${ADDR}/api/ai/model/check" | jq -e '.model_ready == true' >/dev/null 2>&1; then
+    ok "Ollama model is loaded and ready (/api/ai/model/check)"
+  else
+    warn "AI model check not ready yet: curl -s http://${ADDR}/api/ai/model/check"
+  fi
 fi
 
 # --- 8. HTTPS (optional) ------------------------------------------------------
@@ -158,6 +176,7 @@ if [ "$DRY_RUN" != 1 ]; then
   echo "    URL:       http://$(gateway_addr)"
   echo "    Argo CD:   kubectl -n argocd port-forward svc/argocd-server 8080:80"
   echo "               kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
-  echo "    Grafana:   kubectl -n observability port-forward svc/observability-grafana 3000:80   (admin / devboard)"
+  echo "    Grafana:   kubectl -n observability port-forward svc/observability-grafana 3000:80"
+  echo "               kubectl -n observability get secret grafana-admin-credentials -o jsonpath='{.data.admin-password}' | base64 -d; echo"
   echo "    Tear down: make cluster-down        (about \$11/day while it runs)"
 fi

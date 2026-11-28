@@ -32,6 +32,9 @@ spec:
                   key: POSTGRES_URL
             - name: PORT
               value: {{ .Values.backend.port | quote }}
+            # Disable Gin debug route dumps and verbose dev logs in cluster pods.
+            - name: GIN_MODE
+              value: "release"
             {{- if .Values.observability.enabled }}
             - name: OTEL_SERVICE_NAME
               value: backend

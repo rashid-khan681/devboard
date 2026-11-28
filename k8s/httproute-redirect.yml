@@ -12,7 +12,7 @@ spec:
     - name: devboard-gateway
       sectionName: http
   hostnames:
-    - devboard.trainwithshubham.com
+    - devboard.example.com
   rules:
     - matches:
         - path:

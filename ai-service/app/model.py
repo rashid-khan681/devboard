@@ -48,8 +48,10 @@ def check_model_runner() -> dict:
                 "model_name": MODEL_NAME,
             }
         models = (r.json() or {}).get("data", [])
-        short = MODEL_NAME.split(":")[0]
-        ready = any(short in (m.get("id") or "") for m in models)
+        ready = any(
+            (m.get("id") or "") in (MODEL_NAME, f"{MODEL_NAME}:latest")
+            for m in models
+        )
         return {
             "model_runner_reachable": True,
             "model_ready": ready,
@@ -73,7 +75,7 @@ def stream_chat(messages: list[dict]) -> Iterable[str]:
         "model": MODEL_NAME,
         "stream": True,
         "messages": messages,
-        "temperature": 0.4,
+        "temperature": 0.15,
     }
 
     with httpx.Client(timeout=httpx.Timeout(300.0, connect=10.0)) as client:

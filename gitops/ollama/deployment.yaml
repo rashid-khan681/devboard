@@ -30,7 +30,7 @@ spec:
               pid=$!
               until ollama list >/dev/null 2>&1; do sleep 1; done
               ollama pull "$OLLAMA_MODEL"
-              kill $pid          # hand the volume to the real container
+              kill $pid && wait $pid || true   # flush volume cleanly before handoff
           env:
             - name: OLLAMA_MODEL
               value: llama3.2:1b

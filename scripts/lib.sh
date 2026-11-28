@@ -42,6 +42,6 @@ kube_ready() {
 
 # gateway_addr: the public hostname of the DevBoard Gateway (empty until it exists).
 gateway_addr() {
-  kubectl -n devboard get gateway devboard-gateway \
-    -o jsonpath='{.status.addresses[0].value}' 2>/dev/null || true
+  local ns="${APP_NAMESPACE:-devboard-helm}"
+  kubectl -n "$ns" get gateway -o jsonpath='{.items[0].status.addresses[0].value}' 2>/dev/null || true
 }

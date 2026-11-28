@@ -7,3 +7,11 @@ resource "aws_secretsmanager_secret" "postgres" {
 
   tags = local.tags
 }
+
+resource "aws_secretsmanager_secret" "grafana" {
+  name                    = "devboard/grafana"
+  description             = "DevBoard Grafana admin credentials synced via External Secrets Operator."
+  recovery_window_in_days = 0
+
+  tags = local.tags
+}

@@ -17,8 +17,8 @@ spec:
         valueFiles:
           - $values/gitops/observability/tempo-values.yaml
 
-    - repoURL: https://github.com/LondheShubham153/devboard.git
-      targetRevision: mega-project
+    - repoURL: https://github.com/rashid-khan681/devboard.git
+      targetRevision: master
       ref: values
 
   destination:
