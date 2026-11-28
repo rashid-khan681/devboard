@@ -81,7 +81,7 @@ fi
 GRAFANA_SECRET="devboard/grafana"
 if aws secretsmanager get-secret-value --secret-id "$GRAFANA_SECRET" --region "$REGION" >/dev/null 2>&1; then
   ok "${GRAFANA_SECRET} already has a value (left unchanged)"
-elif [ "$DRY_RUN" = 1 ]; then
+elif [[ "$DRY_RUN" == 1 ]]; then
   printf '  [dry-run] would generate a random password and store it in %s\n' "$GRAFANA_SECRET"
 else
   gpass="$(openssl rand -hex 20)"
@@ -155,7 +155,7 @@ else
   else
     warn "AI health not answering yet (a new load balancer can take a few minutes to resolve)"
   fi
-  if [ -n "$ADDR" ] && curl -fsS "http://${ADDR}/api/ai/model/check" | jq -e '.model_ready == true' >/dev/null 2>&1; then
+  if [[ -n "$ADDR" ]] && curl -fsS "http://${ADDR}/api/ai/model/check" | jq -e '.model_ready == true' >/dev/null 2>&1; then
     ok "Ollama model is loaded and ready (/api/ai/model/check)"
   else
     warn "AI model check not ready yet: curl -s http://${ADDR}/api/ai/model/check"

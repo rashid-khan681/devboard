@@ -48,7 +48,6 @@ def check_model_runner() -> dict:
                 "model_name": MODEL_NAME,
             }
         models = (r.json() or {}).get("data", [])
-        short = MODEL_NAME.split(":")[0]
         ready = any(
             (m.get("id") or "") in (MODEL_NAME, f"{MODEL_NAME}:latest")
             for m in models
