@@ -46,6 +46,19 @@ spec:
       backendRefs:
         - name: {{ .Values.ai.serviceName }}
           port: {{ .Values.ai.port }}
+    - matches:
+        - path:
+            type: Exact
+            value: /api/ai/model/check
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /model/check
+      backendRefs:
+        - name: {{ .Values.ai.serviceName }}
+          port: {{ .Values.ai.port }}
     {{- end }}
     - matches:
         - path:

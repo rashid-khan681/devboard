@@ -14,6 +14,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: devboard
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: devboard-helm
   to:
     - group: ""
       kind: Service

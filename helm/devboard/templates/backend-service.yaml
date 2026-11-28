@@ -4,6 +4,7 @@ metadata:
   name: {{ .Values.backend.serviceName }}
   labels:
     {{- include "devboard.labels" . | nindent 4 }}
+    app: devboard-backend
 spec:
   selector:
     app: devboard-backend
