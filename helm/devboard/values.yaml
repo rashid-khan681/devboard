@@ -33,7 +33,7 @@ postgres:
 backend:
   image:
     repository: rashidkhan6685/devboard-backend
-    tag: sha-ed32fc2
+    tag: sha-d6e5314
     pullPolicy: IfNotPresent
   replicas: 1
   serviceName: backend
@@ -48,7 +48,7 @@ backend:
 frontend:
   image:
     repository: rashidkhan6685/devboard-frontend
-    tag: sha-ed32fc2
+    tag: sha-d6e5314
     pullPolicy: IfNotPresent
   replicas: 1
   containerPort: 4173
@@ -69,7 +69,7 @@ ai:
   enabled: true
   image:
     repository: rashidkhan6685/devboard-ai-service
-    tag: sha-ed32fc2
+    tag: sha-d6e5314
     pullPolicy: IfNotPresent
   replicas: 1
   serviceName: ai-service
