@@ -147,6 +147,19 @@ func main() {
 		)
 		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(body))
 	})
+
+	r.GET("/projects", listProjects)
+    r.POST("/projects", createProject)
+    r.GET("/tasks", listTasks)
+    r.POST("/tasks", createTask)
+    r.PATCH("/tasks/:id", updateTask)
+    r.GET("/search", searchTasks)
+   
+    port := env("PORT", "8080")
+    log.Printf("[backend] listening on :%s", port)
+    if err := r.Run(":" + port); err != nil {
+            log.Fatalf("[backend] FATAL: %v", err)
+	}
 }
 
 func listProjects(c *gin.Context) {
